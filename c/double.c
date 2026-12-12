@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 int main(void) {
-    int sample = 600; /* daily-input */
+    int sample = 625; /* daily-input */
     printf("%d\n", sample * 2);
     return 0;
 }
