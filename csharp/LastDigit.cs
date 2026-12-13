@@ -3,7 +3,7 @@ using System;
 
 public class LastDigit {
     public static void Main() {
-        int sample = 639; // daily-input
+        int sample = 664; // daily-input
         Console.WriteLine(sample % 10);
     }
 }
