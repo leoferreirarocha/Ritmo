@@ -1,4 +1,4 @@
 <?php
 // Ritmo | automatically generated example
-$number = 1;
+$number = 2;
 echo $number * $number, PHP_EOL;
