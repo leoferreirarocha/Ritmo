@@ -1,3 +1,3 @@
 # Ritmo | automatically generated example
-number <- 1
+number <- 2
 print(number * number)
