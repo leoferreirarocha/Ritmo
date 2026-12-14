@@ -1,17 +1,106 @@
-# Pratica diaria em cinco linguagens
+# Ritmo
 
-Pequenos exemplos de Python, C, Java, C++ e C#.
+**Schedule daily Git examples on Windows.** Pick your languages, set a commit count or range, and choose when the routine runs. Ritmo works offline, uses no AI, and can push to GitHub when you have a connection.
 
-Este repositorio recebe **25 commits automatizados por dia**, cinco por linguagem.
-Cada commit troca uma linha de entrada em um exemplo: quadrado, paridade,
-numero triangular, ultimo digito ou dobro. O historico representa a execucao
-da automacao; nao representa 25 tarefas manuais de desenvolvimento.
+[**Download Ritmo for Windows x64**](https://github.com/leoferreirarocha/Ritmo/releases/latest/download/Ritmo-Windows-x64.zip) · [All releases](https://github.com/leoferreirarocha/Ritmo/releases) · [Troubleshooting](#troubleshooting)
 
-As entradas ficam entre 1 e 997, e cada arquivo funciona de forma independente.
-Execute Python com `python python/square.py`; C com
-`gcc c/square.c -o square`; C++ com `g++ cpp/square.cpp -o square`;
-Java com `javac java/Square.java` e `java -cp java Square`.
-Os exemplos C# podem ser compilados individualmente em um projeto console .NET.
+![Ritmo in dark mode with a 10–100 commit range and a daily window from 08:00 to 18:00](docs/ritmo-dark.png)
 
-O agendamento local e os logs ficam fora do controle de versao.
-Nao sao criados commits vazios nem alteradas datas do historico.
+Ritmo updates small number examples inside `.ritmo/` in the repository you select. Each commit changes one generated example and identifies itself as automated. The activity in this repository includes runs of the app. It does not measure manual development work.
+
+## Install
+
+1. Download **Ritmo-Windows-x64.zip** from [Releases](https://github.com/leoferreirarocha/Ritmo/releases/latest). The source archive is for developers.
+2. Right-click the ZIP, choose **Extract All**, then keep the extracted folder in a permanent location outside your target repository.
+3. Open **Ritmo.exe**. Leave the DLLs next to it. You can close the app after saving a schedule.
+
+Use **Windows 10 or 11 x64** with [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) or later and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). If either is missing, install it before going offline. The app includes a local Git library, its interface, icons, fonts and examples. Only GitHub pushes require [Git for Windows](https://gitforwindows.org/), network access and an authenticated account.
+
+## Set up your first routine
+
+1. Click **Choose folder**. Select the root of a trusted Git project you control and click **Link project**. To start fresh, choose an empty folder outside another repository and click **Create in empty folder**. Ritmo initializes the `main` branch.
+2. In **Settings**, check your commit name and email. Ritmo reads existing Git settings when available. Changes apply only to this routine. You can use your GitHub private email.
+3. Open **Routine → Add**. Select languages, click **Apply selection**, then enter a number or use **+** and **−** on each row. Fixed mode uses 1–999 commits per language.
+4. Enable **Schedule** and set the local time. Leave **Push to GitHub** off for offline use. Click **Save routine**.
+5. Click **Run now** to preview the number of new and existing commits. Confirm to run, or cancel to leave the project untouched. Check **History** for the result.
+
+You can save one routine per Windows user. **Switch project** keeps your language mix and turns off scheduling and pushing in the new draft. Save to replace the previous routine.
+
+## Random counts and times
+
+Open **Randomize** in the purple **Daily volume** panel. The switches work independently. You can use either one or both.
+
+| Option | Example | Result |
+| --- | --- | --- |
+| Daily commit count | Minimum 10, maximum 100 | One inclusive daily target for the entire project. Each language value becomes a relative weight. |
+| Run time | From 08:00 until 18:00 | Windows selects a time inside that local window each day. Both ends must be on the same day. |
+
+Click **Apply**, turn on **Schedule** and click **Save routine**. To return to fixed values, turn the random switches off, apply and save again.
+
+- The daily range accepts whole numbers from 1 to 19,980. If there are enough commits, each selected language gets one first. The rest are split by weight. If the target is smaller than the language count, some languages skip that day.
+- The draw is repeatable for a given date, computer, project, branch and range. Previewing and retrying use the same draw. Existing automated commits count toward the random target. Reducing the target never removes commits.
+- The schedule starts at the next occurrence of the fixed time or window start. Saving after a window has opened schedules the next day. **Run now** is available at any time.
+
+<details>
+<summary>See the range controls</summary>
+
+![Daily count and time range controls](docs/randomize.png)
+
+</details>
+
+## GitHub sync
+
+1. Install Git for Windows. Make sure your account can push to the selected branch without a login prompt.
+2. In **Settings**, enable **Push to GitHub**. Ritmo reads the existing GitHub `origin` over HTTPS or SSH. If there is none, create an empty repository on GitHub, enter its HTTPS URL and confirm when saving.
+3. Click **Save routine**. A successful run pushes only recognized Ritmo commits. The app never force-pushes, rebases or switches branches.
+
+If a push fails, the commits stay on your computer. After reconnecting, use **Run now → Retry push** or wait for the next run. If other commits are pending or histories have diverged, sync manually first. GitHub decides which contributions appear on your profile.
+
+## Appearance and Windows notifications
+
+- Use **EN / PT** to switch between English and Brazilian Portuguese. English is the default. The moon or sun button switches themes.
+- Enable **Success notifications** to receive a Windows notification after a successful run. When pushing is enabled, sync must succeed too. Use **Settings → Send a test notification** to verify delivery.
+- These preferences save immediately. The first notification registers a **Ritmo Desktop** shortcut in your Start menu.
+
+## Background behavior
+
+Windows Task Scheduler launches `Ritmo.exe --daily` under your account. The scheduled worker exits after the run and never opens the interface. No Ritmo startup app, polling loop or always-on service is required. Closing the window leaves no resident Ritmo process between runs.
+
+Keep the PC on and your Windows account signed in. Windows may run a missed fixed-time task later that day. Ritmo skips expired random windows and never backdates work. To pause, disable **Schedule** and save. Before moving or removing Ritmo, pause it first. After moving it, re-enable scheduling and save from the new folder.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The app will not open | Extract the whole ZIP and check the two Windows runtime requirements. |
+| A run stopped | Open **History**. Commit or stash local changes, finish any pending Git operation and check the selected branch. |
+| An example is unrecognized | Review the file in `.ritmo/`. Ritmo stops before overwriting a modified example. |
+| Nothing ran | Check **Schedule**, the next start time and your Windows sign-in. Open Task Scheduler and look for the task starting with `Ritmo-`. |
+| No notification appeared | Check Windows notification permissions for **Ritmo Desktop**, Do not disturb and the notification center. |
+| The repository moved | Update the local Git remote, select **Switch project**, link the folder again and save. |
+
+Use a standard local repository with a real `.git` directory. Linked worktrees, junctions and network drives are unsupported. Local generation uses LibGit2Sharp, so it does not sign commits or run Git commit hooks. Review CI rules and team policies before connecting a shared project. Avoid editing the project during a run.
+
+Configuration, preferences, run history and WebView2 data stay in `%LOCALAPPDATA%\Ritmo`. The history screen shows the last 100 runs. Public packages exclude personal settings and credentials.
+
+## Supported languages
+
+Python, C, Java, C++, C#, JavaScript, R, SQL, Rust, PHP, Visual Basic .NET, Scratch 3, Go, MATLAB, Perl, Swift, Fortran, Dart, Assembly (NASM x86-64) and Delphi / Object Pascal. The built-in list follows the [December 2026 TIOBE Index](https://www.tiobe.com/tiobe-index/).
+
+## Build and test
+
+Use the .NET SDK, .NET Framework 4.8 targeting pack, Windows SDK 10.0.19041.0 and PowerShell. The first restore requires NuGet access. From the repository root, run these commands.
+
+```powershell
+.\Build.ps1
+powershell.exe -NoProfile -File .\tests\Test-Core.ps1 -Scheduler
+dotnet run --project .\tests\RitmoTests.csproj -c Release
+```
+
+The portable build is in `dist\Ritmo`. Tests use disposable Git repositories. The optional scheduler test registers and removes a temporary task. The window test needs a graphical session. Run tests outside your daily schedule.
+
+The interface lives in `ui/`. Language templates are in `ui/catalog.json`. The `core/` directory contains scheduling, daily allocation, example generation, Git operations and notifications. Earlier sample programs remain in their language folders.
+
+## Credits
+
+[LibGit2Sharp](https://github.com/libgit2/libgit2sharp), [libgit2](https://github.com/libgit2/libgit2/tree/5853918c4c6a7b12f8becf4bd11ff4362ebb9020), [WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26), [Inter](https://github.com/rsms/inter) and [Devicon](https://github.com/devicons/devicon). Third-party notices are in [licenses](licenses/). Language marks belong to their respective owners.

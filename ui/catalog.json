@@ -1,0 +1,122 @@
+[
+  {
+    "id": "python",
+    "name": "Python",
+    "file": "example.py",
+    "template": "# Ritmo | automatically generated example\nnumber = @\nprint(number * number)\n"
+  },
+  {
+    "id": "c",
+    "name": "C",
+    "file": "example.c",
+    "template": "/* Ritmo | automatically generated example */\n#include <stdio.h>\nint main(void) {\n    int number = @;\n    printf(\"%d\\n\", number * number);\n    return 0;\n}\n"
+  },
+  {
+    "id": "java",
+    "name": "Java",
+    "file": "Example.java",
+    "template": "// Ritmo | automatically generated example\npublic class Example {\n    public static void main(String[] args) {\n        int number = @;\n        System.out.println(number * number);\n    }\n}\n"
+  },
+  {
+    "id": "cpp",
+    "name": "C++",
+    "file": "example.cpp",
+    "template": "// Ritmo | automatically generated example\n#include <iostream>\nint main() {\n    int number = @;\n    std::cout << number * number << '\\n';\n}\n"
+  },
+  {
+    "id": "csharp",
+    "name": "C#",
+    "file": "Example.cs",
+    "template": "// Ritmo | automatically generated example\nusing System;\nclass Example {\n    static void Main() {\n        int number = @;\n        Console.WriteLine(number * number);\n    }\n}\n"
+  },
+  {
+    "id": "javascript",
+    "name": "JavaScript",
+    "file": "example.js",
+    "template": "// Ritmo | automatically generated example\nconst number = @;\nconsole.log(number * number);\n"
+  },
+  {
+    "id": "r",
+    "name": "R",
+    "file": "example.R",
+    "template": "# Ritmo | automatically generated example\nnumber <- @\nprint(number * number)\n"
+  },
+  {
+    "id": "sql",
+    "name": "SQL",
+    "file": "example.sql",
+    "template": "-- Ritmo | automatically generated example\nWITH input_data AS (SELECT @ AS number)\nSELECT number * number AS square FROM input_data;\n"
+  },
+  {
+    "id": "rust",
+    "name": "Rust",
+    "file": "example.rs",
+    "template": "// Ritmo | automatically generated example\nfn main() {\n    let number: i32 = @;\n    println!(\"{}\", number * number);\n}\n"
+  },
+  {
+    "id": "php",
+    "name": "PHP",
+    "file": "example.php",
+    "template": "<?php\n// Ritmo | automatically generated example\n$number = @;\necho $number * $number, PHP_EOL;\n"
+  },
+  {
+    "id": "vb",
+    "name": "Visual Basic",
+    "file": "Example.vb",
+    "template": "' Ritmo | automatically generated example\nModule Example\n    Sub Main()\n        Dim number As Integer = @\n        System.Console.WriteLine(number * number)\n    End Sub\nEnd Module\n"
+  },
+  {
+    "id": "scratch",
+    "name": "Scratch",
+    "file": "example.sb3",
+    "template": null
+  },
+  {
+    "id": "go",
+    "name": "Go",
+    "file": "example.go",
+    "template": "// Ritmo | automatically generated example\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n\tnumber := @\n\tfmt.Println(number * number)\n}\n"
+  },
+  {
+    "id": "matlab",
+    "name": "MATLAB",
+    "file": "example.m",
+    "template": "% Ritmo | automatically generated example\nnumber = @;\ndisp(number * number);\n"
+  },
+  {
+    "id": "perl",
+    "name": "Perl",
+    "file": "example.pl",
+    "template": "# Ritmo | automatically generated example\nuse strict;\nuse warnings;\nmy $number = @;\nprint $number * $number, \"\\n\";\n"
+  },
+  {
+    "id": "swift",
+    "name": "Swift",
+    "file": "example.swift",
+    "template": "// Ritmo | automatically generated example\nlet number = @\nprint(number * number)\n"
+  },
+  {
+    "id": "fortran",
+    "name": "Fortran",
+    "file": "example.f90",
+    "template": "! Ritmo | automatically generated example\nprogram example\n    implicit none\n    integer :: number\n    number = @\n    print *, number * number\nend program example\n"
+  },
+  {
+    "id": "dart",
+    "name": "Dart",
+    "file": "example.dart",
+    "template": "// Ritmo | automatically generated example\nvoid main() {\n  final number = @;\n  print(number * number);\n}\n"
+  },
+  {
+    "id": "assembly",
+    "name": "Assembly",
+    "file": "example.asm",
+    "template": "; Ritmo | automatically generated example\n; NASM x86-64 | square() returns its result in EAX\nsection .text\nglobal square\nsquare:\n    mov eax, @\n    imul eax, eax\n    ret\n"
+  },
+  {
+    "id": "delphi",
+    "name": "Delphi / Object Pascal",
+    "file": "example.dpr",
+    "template": "program Example;\n{ Ritmo | automatically generated example }\n{$APPTYPE CONSOLE}\nvar\n  number: Integer;\nbegin\n  number := @;\n  WriteLn(number * number);\nend.\n"
+  }
+]

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Ritmo</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="icons.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><div class="bar wrap">
+    <div class="brand"><svg viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="32" fill="#6942eb"/><path d="M20 68H38L53 31 74 97 88 59H108" stroke="white" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ritmo</div>
+    <nav aria-label="Main">
+      <button data-page="routine"><i data-icon="tiles"></i>Routine</button>
+      <button data-page="history"><i data-icon="history"></i>History</button>
+      <button data-page="settings"><i data-icon="settings"></i>Settings</button>
+    </nav>
+    <div class="right"><span class="status"><b></b><span id="mode">Local mode</span></span>
+      <select id="lang" aria-label="Language"><option value="en">EN</option><option value="pt-BR">PT</option></select>
+      <button class="icon" data-act="theme" aria-label="Dark mode"><i data-icon="moon"></i></button>
+      <button class="icon" data-act="help" title="Help" aria-label="Help"><i data-icon="help"></i></button>
+    </div>
+  </div></header>
+  <main class="wrap" id="main"><div class="empty" role="status">Opening Ritmo…</div></main>
+  <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

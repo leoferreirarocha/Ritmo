@@ -1,3 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+*.zip
+*.WebView2/
+dist/
 .automation/
 *.exe
 *.class
@@ -6,5 +13,13 @@
 *.o
 *.obj
 __pycache__/
-bin/
-obj/
+/first.png
+/chooser.png
+/history.png
+/settings.png
+/linked.png
+/ranges.png
+/ranges-dark.png
+/dark.png
+/pt.png
+/pt-settings.png
