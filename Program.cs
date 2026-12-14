@@ -155,8 +155,12 @@ namespace Ritmo
                             catch(Exception ex) {issue=ex.Message;}
                         }
                         var active=Schedule.Active(plan);
-                        return new {plan,project,issue,active,catalog=Languages,preferences=Preferences.Current,git=Publisher.Git!=null};
+                        return new {plan,draft=Data.ReadDraft(),project,issue,active,catalog=Languages,preferences=Preferences.Current,git=Publisher.Git!=null};
                     });
+                case "draft":
+                    if(!running) Data.SaveDraft(req.plan);
+                    return null;
+                case "split":return DailyPlan.Split(req.plan,req.plan.fixedTotal.Value,true);
                 case "history":return await Task.Run(()=>Recent().ToArray());
                 case "pick":return Pick();
             }
@@ -175,7 +179,9 @@ namespace Ritmo
                     case "create":return await Task.Run(()=>Engine.Create(req.path));
                     case "save":
                         await Task.Run(()=>Schedule.Apply(req.plan));
-                        return new {active=Schedule.Active(req.plan),project=Engine.Inspect(req.plan.path)};
+                        var persisted=Data.Load();
+                        Data.SaveDraft(persisted);
+                        return new {plan=persisted,active=Schedule.Active(persisted),project=Engine.Inspect(persisted.path)};
                     case "preview":return await Task.Run(()=>Engine.Run(req.plan,preview:true));
                     case "run":
                         return await Task.Run(()=>{

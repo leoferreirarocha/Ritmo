@@ -86,7 +86,8 @@ namespace Ritmo
         {
             var old = Load();
             Engine.Validate(p,true);
-            bool schedule = p.daily || old.daily;
+            // Re-registering an unchanged daily trigger can move today's run to tomorrow.
+            bool schedule = (p.daily || old.daily) && !(old.daily && p.daily && Active(p));
             string exe = Process.GetCurrentProcess().MainModule.FileName;
             if (schedule)
             {

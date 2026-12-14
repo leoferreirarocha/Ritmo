@@ -42,25 +42,61 @@ namespace Ritmo
             using (var sha = SHA256.Create())
                 return BitConverter.ToUInt32(sha.ComputeHash(Utf8.GetBytes(source)), 0);
         }
-        public static Dictionary<string,int> Counts(Plan p, string day)
+        // Integer quotas with bounded allocation. Keep every language when the total
+        // permits it, then give each leftover unit to the largest fractional remainder.
+        public static Dictionary<string,int> Split(Plan p, int target, bool fixedMode)
         {
-            if (!p.randomCount) return new Dictionary<string,int>(p.counts);
-            Validate(p);
-            int target = p.minimum + (int)(Draw(p,day,"count") % (uint)(p.maximum - p.minimum + 1));
-            var result = new Dictionary<string,int>();
-            var selected = Languages.Where(l=>p.counts.ContainsKey(l.id)).ToArray();
-            int sum = p.counts.Values.Sum();
-            int baseline = target >= selected.Length ? 1 : 0;
-            int rest = target - baseline * selected.Length;
-            // Systematic sampling keeps rounding fair while reaching the exact target.
-            long carry = Draw(p,day,"split") % (uint)sum;
-            foreach (var lang in selected)
+            var ids=p.Selected();
+            int ceiling=fixedMode ? 999 : 19980;
+            Need(ids.Length>0 && target>=1 && target<=Math.Min(19980,ceiling*ids.Length),
+                L("Choose a valid total for the selected languages.","Escolha um total válido para as linguagens."));
+            var result=ids.ToDictionary(id=>id,id=>0);
+            var rest=ids.Select((id,index)=>new { id, index, weight=p.Weight(id) }).ToList();
+            Need(rest.All(x=>x.weight>=1 && x.weight<=999),L("Invalid weight.","Peso inválido."));
+            if(target<ids.Length)
             {
-                carry += (long)p.counts[lang.id] * rest;
-                result[lang.id] = baseline + (int)(carry / sum);
-                carry %= sum;
+                foreach(var item in rest.OrderByDescending(x=>x.weight).ThenBy(x=>x.index).Take(target))
+                    result[item.id]=1;
+                return result;
+            }
+            int left=target;
+            while(rest.Count>0)
+            {
+                int sum=rest.Sum(x=>x.weight);
+                var bound=rest.FirstOrDefault(x=>left*x.weight>ceiling*sum);
+                int amount=ceiling;
+                if(bound==null)
+                {
+                    bound=rest.FirstOrDefault(x=>left*x.weight<sum);
+                    amount=1;
+                }
+                if(bound==null)
+                {
+                    int quota=left;
+                    foreach(var item in rest)
+                    {
+                        int n=quota*item.weight/sum;
+                        result[item.id]=n;
+                        left-=n;
+                    }
+                    foreach(var item in rest.OrderByDescending(x=>quota*x.weight%sum).ThenBy(x=>x.index).Take(left))
+                        result[item.id]++;
+                    break;
+                }
+                result[bound.id]=amount;
+                rest.Remove(bound);
+                left-=amount;
             }
             return result;
+        }
+
+        public static Dictionary<string,int> Counts(Plan p, string day)
+        {
+            if(!p.randomCount)
+                return p.fixedTotal.HasValue ? Split(p,p.fixedTotal.Value,true) : new Dictionary<string,int>(p.counts);
+            Validate(p);
+            int target=p.minimum+(int)(Draw(p,day,"count")%(uint)(p.maximum-p.minimum+1));
+            return Split(p,target,false);
         }
     }
 }

@@ -207,15 +207,15 @@ namespace Ritmo
                     var goals = DailyPlan.Counts(p, row.day);
                     row.target = goals.Values.Sum();
                     // A new mix, or switching from fixed to random, must respect today's total.
-                    if (p.randomCount) row.existing = found.Values.Sum(v => v.Count);
+                    row.existing = found.Values.Sum(v => v.Count);
                     int remaining = Math.Max(0, row.target - row.existing);
                     var changes = new List<Change>();
-                    foreach (var lang in Languages)
+                    foreach (string id in p.Selected())
                     {
-                        if (!goals.TryGetValue(lang.id,out int total)) continue;
+                        var lang=Catalog[id];
+                        int total=goals[id];
                         var slots = Enumerable.Range(1,total).Where(i=>!found[lang.id].Contains(i)).Take(remaining).ToArray();
-                        if (p.randomCount) remaining -= slots.Length;
-                        else row.existing += total-slots.Length;
+                        remaining -= slots.Length;
                         row.pending += slots.Length;
                         if (slots.Length > 0) changes.Add(Prepare(repo,p,lang,slots));
                     }

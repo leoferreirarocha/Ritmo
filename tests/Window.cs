@@ -20,12 +20,53 @@ class WindowTest
             if(await Js("!!("+code+")")=="true") return;
             await Task.Delay(100);
         }
-        throw new Exception(code+" failed. "+await Js("document.body.innerText"));
+        throw new Exception(code+" failed. "+await Js("[$('#toast').textContent,plan,saved,busy,document.body.innerText]"));
+    }
+    static async Task Drag(string from,string to)
+    {
+        await Js("window.scrollTo(0,0)");
+        int x=int.Parse(await Js("Math.round($('[data-lang="+from+"] .dragArea').getBoundingClientRect().left+32)"));
+        int y=int.Parse(await Js("Math.round($('[data-lang="+from+"]').getBoundingClientRect().top+35)"));
+        int end=int.Parse(await Js("Math.round($('[data-lang="+to+"]').getBoundingClientRect().top+8)"));
+        var view=win.View.CoreWebView2;
+        await view.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",Data.Json(new {type="mousePressed",x,y,button="left",buttons=1,clickCount=1}));
+        await view.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",Data.Json(new {type="mouseMoved",x,y=end,button="left",buttons=1}));
+        await Task.Delay(80);
+        await view.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",Data.Json(new {type="mouseReleased",x,y=end,button="left",buttons=0,clickCount=1}));
     }
     static async Task Shot(string name)
     {
         await Task.Delay(350);
         using(var fs=File.Create(name+".png")) await win.View.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,fs);
+    }
+    static async Task CheckNumberEdges()
+    {
+        // Compare identical digits in the actual inputs and in wider, unclipped inputs.
+        await Js(@"(() => {
+          const card=$('#volume');
+          card.style.cssText='position:fixed;inset:0;z-index:100;width:100%;padding:24px;display:grid;grid-template-columns:repeat(5,1fr);align-content:start;background:#6942eb;border-radius:0;box-shadow:none';
+          const digits=Array.from({length:10},(_,d)=>d);
+          const block=(size,content)=>'<div class=""metric '+size+'""><strong>'+content+'</strong></div>';
+          const field=n=>numberField('example',n,'Example');
+          card.innerHTML=digits.map(d=>block('',field(10+d))).join('')+
+            digits.map(d=>block('mid',field(10+d)+'–'+field(100+d))).join('')+
+            digits.map(d=>block('long',field(1000+d)+'–'+field(19970+d))).join('');
+        })()");
+        var actual=await CaptureDigits();
+        await Js("document.querySelectorAll('.inlineNumber').forEach(i=>i.style.width='calc(100% + 12px)')");
+        var reference=await CaptureDigits();
+        await Js("render()");
+        if(!actual.SequenceEqual(reference))throw new Exception("Clipped number field");
+        Console.WriteLine("OK all ten final digits, fixed totals and both ends of short and long ranges");
+    }
+    static async Task<byte[]> CaptureDigits()
+    {
+        await Task.Delay(250);
+        using(var stream=new MemoryStream())
+        {
+            await win.View.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,stream);
+            return stream.ToArray();
+        }
     }
     static async void Test(object sender,EventArgs args)
     {
@@ -34,8 +75,8 @@ class WindowTest
             for (int n=0; n<100 && win.View.CoreWebView2==null; n++) await Task.Delay(100);
             if(win.View.CoreWebView2==null) throw new Exception("WebView2 did not start");
             await Until("document.querySelectorAll('.language').length===5");
-            Console.WriteLine(await Js("document.body.innerText"));
             await Shot("first");
+            await CheckNumberEdges();
             await Js("$('[data-act=link]').click()");
             await Js("$('#path').value="+Data.Json(repo)+"; $('[data-act=new]').click()");
             await Until("plan.path && !modal.open");
@@ -45,7 +86,9 @@ class WindowTest
             await Until("document.querySelectorAll('[data-key]').length===20");
             await Shot("chooser");
             await Js("$('[data-key=rust]').click();$('[data-act=apply]').click()");
-            await Js("$('[data-lang=rust] [data-act=inc]').click()");
+            await Js("const plus=$('[data-lang=rust] [data-act=inc]');plus.focus();plus.click();$('[data-act=save]').focus()");
+            if(await Js("$('[data-lang=rust] input').value==='2'")!="true")throw new Exception("Unexpected stepper display");
+            if(await Js("plan.counts.rust===2")!="true")throw new Exception("Button focus reset the value");
             await Until("total()===27");
             await Js("$('[data-act=save]').click()");
             await Until("!busy && !different()");
@@ -56,6 +99,53 @@ class WindowTest
             await Js("$('[data-act=see]').click()");
             await Until("document.body.innerText.includes('27 created')");
             await Shot("history");
+            await Js("$('[data-page=routine]').click();$('[data-act=weights]').click()");
+            await Until("editingWeights && !plan.randomCount");
+            await Js("for(const i of document.querySelectorAll('.counter input')){i.value=i.closest('[data-lang]').dataset.lang==='python'?'3':'1';i.dispatchEvent(new Event('input',{bubbles:true}))}");
+            await Until("plan.weights.python===3 && plan.counts.python===10 && total()===27");
+            await Js("$('[data-act=weights]').click()");
+            await Until("!editingWeights && +$('[data-lang=python] input').value===10");
+            string numberTest="window.numberTest=(n,key='Enter')=>{const i=$('[data-number=fixedTotal]');i.focus();i.value=String(n);i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}))};";
+            await Js(numberTest+"numberTest(16)");
+            await Until("plan.counts.python===6 && plan.counts.c===2 && !modal.open && total()===16");
+            await Js("numberTest(2);");
+            await Until("plan.counts.python===1 && plan.counts.c===1 && plan.counts.java===0");
+            await Drag("java","c");
+            await Until("plan.order[1]==='java' && plan.counts.java===1 && plan.counts.c===0");
+            await Drag("c","java");
+            await Until("plan.order[1]==='c' && plan.counts.java===0 && plan.counts.c===1");
+            await Js("$('[data-lang=java]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',altKey:true,bubbles:true}))");
+            await Until("plan.order[1]==='java' && plan.counts.java===1 && plan.counts.c===0");
+            await Js("numberTest(16);");
+            await Until("plan.counts.python===6 && plan.weights.python===3");
+            await Js("numberTest(40,'Escape')");
+            await Until("total()===16 && plan.counts.python===6 && !modal.open");
+            await Js("$('[data-act=save]').click()");
+            await Until("!busy && !different() && plan.order[1]==='java' && plan.weights.python===3");
+            await Js("location.reload()");
+            await Task.Delay(800);
+            await Until("plan?.weights.python===3 && plan.order[1]==='java' && plan.counts.python===6 && total()===16 && !different()");
+            await Js(numberTest+"numberTest(17)");
+            await Until("plan.counts.python===7 && plan.weights.python===3");
+            await Js("location.reload()");
+            await Task.Delay(800);
+            await Until("plan?.fixedTotal===17 && different() && plan.order[1]==='java'");
+            await Js("$('[data-act=swapMix]').click()");
+            await Until("!different() && total()===16");
+            await Js("$('[data-act=swapMix]').click()");
+            await Until("total()===17 && different()");
+            await Js("const c=$('.clock'),i=$('#time');window.fits=()=>i.offsetHeight<=c.clientHeight && i.offsetWidth<c.clientWidth;");
+            await Until("fits()");
+            await Js("$('[data-act=ranges]').click();$('[data-act=randomCount]').click();$('[data-act=setRanges]').click()");
+            await Until("plan.randomCount && !modal.open");
+            await Js("const more=$('[data-lang=java] [data-act=inc]');more.focus();more.click();$('[data-act=save]').focus();$('[data-act=save]').click()");
+            await Until("!busy && !different() && plan.weights.java===2 && plan.weights.python===3");
+            await Js("location.reload()");
+            await Task.Delay(800);
+            await Until("plan?.randomCount && !different() && plan.weights.java===2 && +$('[data-lang=java] input').value===2 && plan.order[1]==='java'");
+            await Js("plan.randomCount=false;render()");
+            Console.WriteLine("OK inline input, priority, weight persistence, restart, draft, clock");
+            await Js("plan.fixedTotal=null;plan.weights={...plan.counts};plan.order=catalog.map(l=>l.id).filter(id=>plan.order.includes(id));render()");
             await Js("$('[data-page=settings]').click()");
             await Shot("settings");
             await Js("$('[data-page=routine]').click();$('[data-lang=rust] [data-act=remove]').click();plan.daily=true;active=true;saved=JSON.stringify(plan);render()");
@@ -70,9 +160,26 @@ class WindowTest
             await Until("modal.open && !$('#modalError').hidden");
             await Js("$('#start').value='08:00';$('[data-act=setRanges]').click()");
             await Until("plan.randomCount && plan.randomTime && !modal.open");
+            await Js("const inc=$('[data-lang=python] [data-act=inc]');window.initialWeight=plan.weights.python;inc.focus();inc.click();$('[data-act=save]').focus()");
+            await Until("plan.weights.python===window.initialWeight+1");
+            await Js("$('[data-lang=python] [data-act=dec]').click()");
+            await Until("plan.weights.python===window.initialWeight");
             await Js("plan.path='C:/Projects/Sandbox';saved=JSON.stringify(plan);render();$('[data-act=theme]').click()");
             await Until("!busy && document.documentElement.dataset.theme==='dark'");
             await Shot("dark");
+            await Js(numberTest.Replace("[data-number=fixedTotal]", "[data-number=maximum]")+"numberTest(19980)");
+            await Until("plan.maximum===19980 && !modal.open");
+            await Js("numberTest(200,'Escape')");
+            await Until("plan.maximum===19980");
+            await Js("numberTest(100);plan.randomCount=false;plan.randomTime=false;render()");
+            await Until("$('#time').offsetHeight<=$('.clock').clientHeight");
+            await Shot("dark-fixed");
+            win.ClientSize=new Size(760,650);
+            await Task.Delay(200);
+            await Until("$('#time').offsetHeight<=$('.clock').clientHeight && $('.timing').scrollWidth<=$('.timing').clientWidth");
+            await Shot("small");
+            win.ClientSize=new Size(1210,835);
+            await Js("plan.randomCount=true;plan.randomTime=true;render()");
             await Js("$('[data-act=ranges]').click()");
             await Shot("ranges-dark");
             await Js("$('[data-act=close]').click();$('#lang').value='pt-BR';$('#lang').dispatchEvent(new Event('change',{bubbles:true}))");

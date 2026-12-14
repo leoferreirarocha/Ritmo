@@ -60,6 +60,7 @@ async function start(){
   ({project,catalog,git,active,issue,preferences}=initial);
   plan=initial.plan;
   saved=JSON.stringify(plan);
+  restoreMix(initial.draft);
   render();
 }
 function toast(text,error=false){
@@ -89,8 +90,8 @@ const save=()=>button('save',t('Save routine','Salvar rotina'),'save','primary')
 const cancel=()=>button('close',t('Cancel','Cancelar'));
 const toggle=(id,label)=>`<button class="toggle" role="switch" aria-label="${label}" aria-checked="${plan[id]}" data-act="${id}"></button>`;
 const branch=()=>`<span class="branch">${icon('branch',14)}${escapeText(plan.branch)}</span>`;
-const total=()=>Object.values(plan.counts).reduce((a,b)=>a+b,0);
-const different=()=>saved!==JSON.stringify(plan);
+const total=()=>plan.fixedTotal??Object.values(plan.counts).reduce((a,b)=>a+b,0);
+const different=()=>fingerprint(JSON.parse(saved))!==fingerprint(plan);
 function heading(title,sub,actions,badge=''){
   return `<section class="heading"><div><div class="line"><h1>${title}</h1>${badge}</div><p>${sub}</p></div><div class="actions">${actions}</div></section>`;
 }
@@ -121,20 +122,24 @@ const mosaic=volumeArt();
 
 function volume() {
   const sum=total(), random=plan.randomCount;
+  const controls=random?numberField('minimum',plan.minimum,t('Edit daily minimum','Editar mínimo diário'))+'–'+numberField('maximum',plan.maximum,t('Edit daily maximum','Editar máximo diário')):
+    numberField('fixedTotal',sum,t('Edit daily total','Editar total diário'));
   const number=random?format(plan.minimum)+'–'+format(plan.maximum):format(sum);
   return `${mosaic}<div class="volumeContent">
     <div class="line between"><div class="eyebrow">${icon('commit',19)} ${t('Daily volume','Volume diário')}</div>
     ${button('ranges',t('Randomize','Sortear'),'shuffle','small ghost')}</div>
-    <div class="metric ${number.length>8?'long':number.length>4?'mid':''}"><strong>${number}</strong> ${!random&&sum===1?'commit':'commits'}</div>
-    <div class="perweek">${random?t('One daily draw, split by weight','Um sorteio por dia, dividido por peso'):format(sum*7)+t(' per week',' por semana')}</div></div>`;
+    <div class="metric ${number.length>8?'long':number.length>4?'mid':''}"><strong>${controls}</strong><span id="unit">${!random&&sum===1?'commit':'commits'}</span></div>
+    <div class="perweek" id="perweek">${random?t('One daily draw, split by weight','Um sorteio por dia, dividido por peso'):format(sum*7)+t(' per week',' por semana')}</div></div>`;
 }
 function row(l) {
   const id=l.id;
-  return `<div class="language" data-lang="${id}">${logo(l)}<span class="languageName">${l.name}</span>
-    <code>.${l.file.split('.').pop()}</code>
+  const hint=t('Drag to reorder or use Alt + ↑ / ↓','Arraste para reordenar ou use Alt + ↑ / ↓');
+  return `<div class="language" data-lang="${id}" tabindex="0" role="group" aria-label="${l.name}. ${hint}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">
+    <div class="dragArea" title="${hint}">${logo(l)}<span class="languageName">${l.name}</span>
+    <code>.${l.file.split('.').pop()}</code></div>
     <div class="counter">
       <button aria-label="${t('Decrease ','Diminuir ')}${l.name}" data-act="dec">${icon('minus',16)}</button>
-      <input type="text" inputmode="numeric" maxlength="3" aria-label="${plan.randomCount?t('Weight for ','Peso de '):t('Commits for ','Commits de ')}${l.name}" value="${plan.counts[id]}">
+      <input type="text" inputmode="numeric" maxlength="3" aria-label="${showingWeights()?t('Weight for ','Peso de '):t('Commits for ','Commits de ')}${l.name}" value="${rowValue(id)}">
       <button aria-label="${t('Increase ','Aumentar ')}${l.name}" data-act="inc">${icon('plus',16)}</button>
     </div>
     <button class="icon remove" title="${t('Remove ','Remover ')}${l.name}" data-act="remove" aria-label="${t('Remove ','Remover ')}${l.name}">${icon('x',18)}</button></div>`;
@@ -142,7 +147,12 @@ function row(l) {
 
 function automation(){
   const today=new Date().toTimeString().slice(0,5)<(plan.randomTime?plan.start:plan.time);
-  const next=plan.randomTime?t('Windows picks a time in this range each day.','O Windows sorteia um horário nessa faixa a cada dia.'):
+  const old=JSON.parse(saved);
+  const pendingTime=plan.daily!==old.daily||plan.randomTime!==old.randomTime||
+    (plan.randomTime?plan.start!==old.start||plan.end!==old.end:plan.time!==old.time);
+  const next=pendingTime && old.daily && active ?
+    t('Saved schedule · ','Horário salvo · ')+(old.randomTime?old.start+' – '+old.end:old.time):
+    pendingTime?t('Save to activate this schedule.','Salve para ativar este horário.'):plan.randomTime?t('Windows picks a time in this range each day.','O Windows sorteia um horário nessa faixa a cada dia.'):
     t('Next run ','Próxima execução ')+(today?t('today','hoje'):t('tomorrow','amanhã'))+t(' at ',' às ')+plan.time+'.';
   return `<div class="line between"><h2>${t('Schedule','Agendamento')}</h2>${toggle('daily',t('Daily schedule','Agendamento diário'))}</div>
     <div class="timing"><span>${icon('calendar',18)}${t('Every day','Todos os dias')}</span>
@@ -188,6 +198,7 @@ function setRanges(){
     throw new Error(t('Choose whole numbers from 1 to 19,980, minimum first.','Use números inteiros de 1 a 19.980, começando pelo menor.'));
   if(randomTime && (!start||!end||start>end))
     throw new Error(t('Use two times on the same day, earlier time first.','Informe horários no mesmo dia, começando pelo mais cedo.'));
+  editingWeights=false;
   Object.assign(plan,{randomCount,randomTime});
   if(randomCount)Object.assign(plan,{minimum,maximum});
   if(randomTime)Object.assign(plan,{start,end});
@@ -198,16 +209,16 @@ function render(){
   chromeLabels();
   if(page==='settings') return settings();
   if(page==='history') return historyView().catch(errorView);
-  const badge = different() ? ['draft',t('Unsaved','Não salva')] : plan.daily && active ? ['on',t('Active','Ativa')] : ['',t('Paused','Pausada')];
+  rememberMix();
   let warning=issue || (project && project.branch!==plan.branch?t('The branch changed. Link the project again.','A branch mudou. Selecione o projeto novamente.'):project && !project.clean?t('Commit or stash your changes before running.','Há alterações locais. Guarde-as antes de executar.'):plan.daily && !active && !different()?t('Save the routine again to register your Windows schedule.','Salve a rotina novamente para registrar o horário no Windows.'):'');
   main.innerHTML=heading(t('Daily routine','Rotina diária'),t('Choose languages and how many commits to create each day.','Escolha as linguagens e quantos commits gerar por dia.'),button('run',t('Run now','Executar agora'),'play')+save(),
-    `<span class="badge ${badge[0]}"><b></b>${badge[1]}</span>`)
+    badgeHTML())
     +projectBox()+(warning?`<div class="warning">${escapeText(warning)}</div>`:'')+
     `<div class="layout"><section class="card languages">
-      <div class="line between listTop"><h2 class="line">${t('Languages','Linguagens')} <span class="count">${Object.keys(plan.counts).length}</span></h2>
+      <div class="line between listTop"><h2 class="line">${languageHeading()}</h2>
       ${button('catalog',t('Add','Adicionar'),'plus','small tinted')}</div>
       ${plan.randomCount?'<div class="weights">'+t('Weights · Larger values get a bigger share of the daily total.','Pesos · Valores maiores recebem uma parte maior do total diário.')+'</div>':''}
-      ${catalog.filter(l=>l.id in plan.counts).map(row).join('')||t('<p class="empty">Add a language to get started.</p>','<p class="empty">Adicione uma linguagem para começar.</p>')}
+      ${plan.order.map(id=>catalog.find(l=>l.id===id)).map(row).join('')||t('<p class="empty">Add a language to get started.</p>','<p class="empty">Adicione uma linguagem para começar.</p>')}
     </section>
     <aside><section class="volume" id="volume">${volume()}</section>
       <section class="card automation">${automation()}</section></aside></div>
@@ -215,8 +226,9 @@ function render(){
     <button data-page="history">${t('View history ','Ver histórico ')}${icon('arrow',15)}</button></div>`;
 }
 function dirty(){
-  const b=$('.badge');
-  if(b && different()) {b.className='badge draft'; b.innerHTML='<b></b>'+t('Unsaved','Não salva');}
+  rememberMix();
+  const badge=$('.heading .badge');
+  if(badge)badge.outerHTML=badgeHTML();
 }
 
 function settings(){
@@ -292,6 +304,7 @@ async function connect(create){
     plan.name=info.name || plan.name;
     plan.email=info.email || plan.email;
   }
+  if(plan.path!==info.path || plan.branch!==info.branch)alternate=null;
   project=info; issue=null;
   Object.assign(plan,{path:info.path,branch:info.branch,origin:info.origin});
   modal.close();
@@ -325,7 +338,15 @@ async function savePlan(confirmed=false){
       ${plan.daily && project?.legacy?t('<div class="warning">An older routine used this project. Pause any old scheduler to avoid duplicate runs.</div>','<div class="warning">Este projeto já usou a rotina anterior. Pause o agendamento antigo para evitar duas execuções diárias.</div>'):''}`,
       cancel()+button('confirmSave',t('Confirm','Confirmar'),'save','primary')); return;
   }
-  const result=await call('save',{plan});
+  await splitWork;
+  main.inert=true;
+  let result;
+  try { result=await call('save',{plan}); }
+  finally { main.inert=false; }
+  editingWeights=false;
+  plan=result.plan;
+  alternate=null;
+  lastDraft=fingerprint(mixOf(plan));
   saved=JSON.stringify(plan);active=result.active;project=result.project;issue=null;
   modal.close();page='routine';render();
   toast(plan.daily?t('Schedule saved for ','Agendamento salvo para ')+(plan.randomTime?plan.start+' – '+plan.end:plan.time)+'.':t('Routine saved. Schedule paused.','Rotina salva. Agendamento pausado.'));
@@ -333,6 +354,7 @@ async function savePlan(confirmed=false){
 async function preview(){
   if(!ready('run'))return;
   if(plan.push && !project?.hasOrigin) throw new Error(t('Save the routine before pushing to the new destination.','Salve a rotina antes de enviar ao novo destino.'));
+  await splitWork;
   const report=await call('preview',{plan});
   if(report.error) throw new Error(report.error);
   const done=!report.pending&&!plan.push;
@@ -361,22 +383,35 @@ async function execute(){
 
 function help(){
   const steps=[
-    [t('Link a project',t('Link a project','Vincule um projeto')),t('Choose a trusted local repository or initialize an empty folder. Ritmo modifies only its generated examples inside .ritmo/.','Escolha um repositório local confiável ou uma pasta vazia. O Ritmo só modifica os próprios exemplos em .ritmo/.')],
+    [t('Link a project','Vincule um projeto'),t('Choose a trusted local repository or initialize an empty folder. Ritmo modifies only its generated examples inside .ritmo/.','Escolha um repositório local confiável ou uma pasta vazia. O Ritmo só modifica os próprios exemplos em .ritmo/.')],
     [t('Choose your mix','Escolha as quantidades'),t('Add languages and set counts. Randomize lets you pick a daily range. Counts become weights. If the draw is smaller than the number of languages, some will skip that day.','Adicione linguagens e ajuste os valores. Em Sortear, escolha o intervalo diário. Os valores viram pesos. Se o total for menor que o número de linguagens, algumas ficarão de fora nesse dia.')],
+    [t('Edit the total','Ajuste o total'),t('Click the large number to split a fixed total by weight. To edit weights, click the number next to Languages. Enter confirms and Escape cancels. Drag a language or use Alt + ↑ / ↓. Higher rows win ties. Save the routine to apply a draft.','Clique no número grande para dividir o total pelos pesos. Para editar os pesos, clique no número ao lado de Linguagens. Enter confirma e Esc cancela. Arraste uma linguagem ou use Alt + ↑ / ↓. A que estiver acima vence empates. Salve a rotina para aplicar o rascunho.')],
     [t('Save your routine','Salve a rotina'),t('Enable Schedule for daily runs at a fixed time or inside your window. Keep Windows signed in. You can close Ritmo. Run now previews today’s remaining commits.','Ative o agendamento com hora fixa ou uma faixa. Mantenha a sessão do Windows iniciada. Pode fechar o Ritmo. Executar agora mostra a prévia de hoje.')],
     [t('Check results','Confira os resultados'),t('Review History or enable Windows success notifications. Pushing requires Git for Windows and internet. Run now retries without duplicating the daily draw.','Veja o histórico ou ative os avisos do Windows. O envio exige Git para Windows e internet. Executar agora tenta novamente sem duplicar o sorteio.')]];
-  dialog(t('Using Ritmo','Como usar o Ritmo'),`<div class="guide">${steps.map(([title,body],i)=>`<h3>${i+1}. ${title}</h3><p>${body}</p>`).join('')}<p>Ritmo 1.1 · TIOBE 12/2026</p></div>`,button('close',t('Got it','Entendi'),'','primary'));
+  dialog(t('Using Ritmo','Como usar o Ritmo'),`<div class="guide">${steps.map(([title,body],i)=>`<h3>${i+1}. ${title}</h3><p>${body}</p>`).join('')}<p>Ritmo 1.2 · TIOBE 12/2026</p></div>`,button('close',t('Got it','Entendi'),'','primary'));
 }
 function adjust(input,value) {
   const id=input.closest('[data-lang]').dataset.lang;
   const n=Math.max(1,Math.min(999,Number(value)||1));
-  plan.counts[id]=n;
+  if(String(value)===String(rowValue(id)))return;
   input.value=n;
-  $('#volume').innerHTML=volume();
+  if(n===rowValue(id))return;
+  if(showingWeights()){
+    if(!plan.randomCount)plan.fixedTotal=total();
+    plan.weights[id]=n;
+    redistribute();
+  }else{
+    ++splitVersion;
+    if(plan.fixedTotal==null && plan.order.every(key=>plan.weights[key]===plan.counts[key]))plan.weights[id]=n;
+    plan.fixedTotal=null;
+    plan.counts[id]=n;
+    $('#volume').innerHTML=volume();
+  }
   dirty();
 }
 const actions={
-  ranges, setRanges, randomTime:switchRange, randomCount:switchRange,
+  weights:()=>{editingWeights=!editingWeights; render();},
+  swapMix:()=>swapMix(), ranges, setRanges, randomTime:switchRange, randomCount:switchRange,
   theme:()=>prefer({theme:preferences.theme==='dark'?'light':'dark'}),
   notify:()=>prefer({notify:!preferences.notify}),
   testAlert:async()=>{await call('testAlert');toast(t('Sent to Windows.','Enviado ao Windows.'));},
@@ -388,10 +423,10 @@ const actions={
   push:()=>{plan.push=!plan.push;if(plan.push&&(!plan.origin||!git)) page='settings';render();},
   select:b=>{const key=b.dataset.key;if(selection.has(key))selection.delete(key);else selection.add(key);mark();},
   all:()=>{selection=selection.size===catalog.length?new Set():new Set(catalog.map(l=>l.id));mark();},
-  apply:()=>{plan.counts=Object.fromEntries(catalog.filter(l=>selection.has(l.id)).map(l=>[l.id,plan.counts[l.id]||1]));modal.close();render();},
-  remove:b=>{delete plan.counts[b.closest('[data-lang]').dataset.lang];render();},
+  apply:()=>{modal.close();updateSelection(selection);},
+  remove:b=>{const ids=new Set(plan.order);ids.delete(b.closest('[data-lang]').dataset.lang);updateSelection(ids);},
   inc:b=>{const i=b.parentElement.querySelector('input');adjust(i,+i.value+1);},
-  dec:b=>{const i=b.parentElement.querySelector('input');adjust(i,+i.value-1);},
+  dec:b=>{const i=b.parentElement.querySelector('input');if(+i.value>0)adjust(i,+i.value-1);},
   pick:async()=>{const path=await call('pick');if(path&&$('#path'))$('#path').value=path;},
   connect:()=>connect(false), new:()=>connect(true)
 };
@@ -415,7 +450,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   const i=e.target;
-  if(i.closest('.counter')){
+  if(i.matches('.counter input')){
     i.value=i.value.replace(/\D/g,'');
     if(i.value)adjust(i,i.value);
   }
@@ -430,17 +465,20 @@ document.addEventListener('input',e=>{
   }
   if(['name','email','origin','time'].includes(i.id)){
     plan[i.id]=i.value.trim();dirty();
-    if(i.id==='time' && plan.daily) $('#next').textContent=plan.time?t('Every day at ','Todos os dias às ')+plan.time+'.':t('Enter hours and minutes.','Preencha a hora e os minutos.');
+    if(i.id==='time' && plan.daily) $('#next').textContent=plan.time?t('Save to apply the new time.','Salve para aplicar o horário.'):t('Enter hours and minutes.','Preencha a hora e os minutos.');
   }
 });
 document.addEventListener('focusout',e=>{
-  if(e.target.closest('.counter')) adjust(e.target,e.target.value);
+  if(e.target.matches('.counter input')) adjust(e.target,e.target.value);
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='path') $('[data-act="connect"]').click();
   if(e.key==='Enter'&&e.target.id==='query'&&document.querySelectorAll('[data-key]:not([hidden])').length===1) $('[data-key]:not([hidden])').click();
-  if(e.target.closest('.counter')&&['ArrowUp','ArrowDown'].includes(e.key))adjust(e.target,+e.target.value+(e.key==='ArrowUp'?1:-1));
-  if(e.ctrlKey&&e.key==='s'&&!modal.open){e.preventDefault();$('[data-act="save"]')?.click();}
+  if(e.target.matches('.counter input')&&['ArrowUp','ArrowDown'].includes(e.key)&&!e.altKey){
+    e.preventDefault();
+    if(e.key==='ArrowUp'||+e.target.value>0)adjust(e.target,+e.target.value+(e.key==='ArrowUp'?1:-1));
+  }
+  if(e.ctrlKey&&e.key==='s'&&!modal.open){e.preventDefault();if(e.target.matches('.inlineNumber'))e.target.blur();$('[data-act="save"]')?.click();}
 });
 modal.addEventListener('cancel',e=>{if(running||busy)e.preventDefault();});
-start().catch(e=>{main.innerHTML=`<div class="warning">${escapeText(e.message)}</div>`;});
+document.addEventListener('DOMContentLoaded',()=>start().catch(e=>{main.innerHTML=`<div class="warning">${escapeText(e.message)}</div>`;}));

@@ -10,7 +10,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <RootNamespace>Ritmo</RootNamespace>
     <Product>Ritmo</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.1</Version>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>

@@ -20,11 +20,20 @@ Use **Windows 10 or 11 x64** with [.NET Framework 4.8](https://dotnet.microsoft.
 
 1. Click **Choose folder**. Select the root of a trusted Git project you control and click **Link project**. To start fresh, choose an empty folder outside another repository and click **Create in empty folder**. Ritmo initializes the `main` branch.
 2. In **Settings**, check your commit name and email. Ritmo reads existing Git settings when available. Changes apply only to this routine. You can use your GitHub private email.
-3. Open **Routine → Add**. Select languages, click **Apply selection**, then enter a number or use **+** and **−** on each row. Fixed mode uses 1–999 commits per language.
+3. Open **Routine → Add**. Select languages, click **Apply selection**, then enter a number or use **+** and **−** on each row. You can also click the large number in the purple **Daily volume** card and type a total.
 4. Enable **Schedule** and set the local time. Leave **Push to GitHub** off for offline use. Click **Save routine**.
 5. Click **Run now** to preview the number of new and existing commits. Confirm to run, or cancel to leave the project untouched. Check **History** for the result.
 
 You can save one routine per Windows user. **Switch project** keeps your language mix and turns off scheduling and pushing in the new draft. Save to replace the previous routine.
+
+## Edit the mix
+
+- **Set a total.** Click the large number in **Daily volume**. Type a whole number and press **Enter** or click away. **Esc** cancels the edit. The rows and weekly estimate update as you type. Fixed totals allow up to 999 commits per selected language.
+- **Set weights.** In fixed mode, click the small number beside **Languages** to show **Weights**. Use the row controls to change the proportions, then click the small number again to see the resulting counts. In random mode the rows already show weights. A weight of 3 gets three times the share of a weight of 1, subject to rounding and limits. Changing the total keeps these weights intact.
+- **Set priority.** Drag a language by its name or icon, or focus its row and press **Alt + ↑** or **Alt + ↓**. Ritmo gives leftover commits to the largest fractional shares. The higher row wins a tie. For example, 11 commits at equal weights give the first language 6 and the second 5.
+- **Apply your changes.** Click **Save routine**. The scheduler only uses the saved routine. After the first save, edits to the language mix, time and ranges are kept as a separate draft for the same project. Click **Draft ⇄** to see the saved routine and **Active ⇄** or **Paused ⇄** to return. A new save replaces the previous routine and clears the draft.
+
+If the total covers all selected languages, each gets at least one commit. For a smaller total, the highest weights get one each, with ties decided by list order. A zero allocation keeps the language on the list. Editing an individual fixed count switches back to manual counts.
 
 ## Random counts and times
 
@@ -32,14 +41,14 @@ Open **Randomize** in the purple **Daily volume** panel. The switches work indep
 
 | Option | Example | Result |
 | --- | --- | --- |
-| Daily commit count | Minimum 10, maximum 100 | One inclusive daily target for the entire project. Each language value becomes a relative weight. |
+| Daily commit count | Minimum 10, maximum 100 | One inclusive daily target for the entire project. The rows show relative weights. |
 | Run time | From 08:00 until 18:00 | Windows selects a time inside that local window each day. Both ends must be on the same day. |
 
 Click **Apply**, turn on **Schedule** and click **Save routine**. To return to fixed values, turn the random switches off, apply and save again.
 
-- The daily range accepts whole numbers from 1 to 19,980. If there are enough commits, each selected language gets one first. The rest are split by weight. If the target is smaller than the language count, some languages skip that day.
-- The draw is repeatable for a given date, computer, project, branch and range. Previewing and retrying use the same draw. Existing automated commits count toward the random target. Reducing the target never removes commits.
-- The schedule starts at the next occurrence of the fixed time or window start. Saving after a window has opened schedules the next day. **Run now** is available at any time.
+- The daily range accepts whole numbers from 1 to 19,980. Click either end of the range in **Daily volume** to edit it directly. The same weights and tie rules apply to fixed and random totals.
+- The draw is repeatable for a given date, computer, project, branch and range. Previewing and retrying use the same draw. Existing automated commits count toward the daily target, even if you reorder languages or change modes. Reducing the target never removes commits.
+- A new schedule starts at the next occurrence of the fixed time or window start. Editing weights or priority alone keeps the existing timer. **Run now** is available at any time.
 
 <details>
 <summary>See the range controls</summary>
@@ -81,7 +90,7 @@ Keep the PC on and your Windows account signed in. Windows may run a missed fixe
 
 Use a standard local repository with a real `.git` directory. Linked worktrees, junctions and network drives are unsupported. Local generation uses LibGit2Sharp, so it does not sign commits or run Git commit hooks. Review CI rules and team policies before connecting a shared project. Avoid editing the project during a run.
 
-Configuration, preferences, run history and WebView2 data stay in `%LOCALAPPDATA%\Ritmo`. The history screen shows the last 100 runs. Public packages exclude personal settings and credentials.
+Configuration, preferences, run history and WebView2 data stay in `%LOCALAPPDATA%\Ritmo`. Ritmo verifies the saved routine in `rotina.json` and keeps the previous version in `rotina.previous.json`. The scheduler ignores `routine.draft.json`. The history screen shows the last 100 runs. Public packages exclude personal settings and credentials.
 
 ## Supported languages
 

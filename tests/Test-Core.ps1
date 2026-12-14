@@ -30,6 +30,26 @@ try {
     Add-Type -AssemblyName System.Web.Extensions
     $serializer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
     $plan = $serializer.Deserialize([Ritmo.Data]::Json($plan),[Ritmo.Plan])
+    $legacy = $serializer.Deserialize('{"counts":{"c":2,"java":3,"python":3}}',[Ritmo.Plan])
+    $legacy.NormalizeMix()
+    Confirm-Test ($legacy.weights['java'] -eq 3 -and $legacy.weights['c'] -eq 2 -and $legacy.order[0] -eq 'python') 'version 1.1 migration'
+    $legacy.order=@('java','c','python')
+    $legacy.fixedTotal=1
+    $fixed=[Ritmo.DailyPlan]::Counts($legacy,'2026-12-14')
+    Confirm-Test ($fixed['java'] -eq 1 -and $fixed['python'] -eq 0 -and $fixed.Count -eq 3) 'equal weights, smaller total, higher row first'
+    $legacy.minimum=12
+    $legacy.maximum=12
+    $legacy.randomCount=$true
+    $draw=[Ritmo.DailyPlan]::Counts($legacy,'2026-12-14')
+    Confirm-Test ($draw['java'] -eq 5 -and $draw['c'] -eq 3 -and $draw['python'] -eq 4) 'fractional ties in random mode'
+    $legacy.weights['python']=999
+    $legacy.weights['c']=1
+    foreach ($goal in 1,2,3,4,8,999,1002,2000,2996,2997) {
+        $dist=[Ritmo.DailyPlan]::Split($legacy,$goal,$true)
+        $stats=$dist.Values | Measure-Object -Sum -Minimum -Maximum
+        if ($stats.Sum -ne $goal -or $stats.Maximum -gt 999 -or ($goal -ge 3 -and $stats.Minimum -lt 1)) {throw 'Invalid allocation'}
+    }
+    Confirm-Test ($legacy.weights['python'] -eq 999) 'fixed allocation limits and weight stability'
     $r = [Ritmo.Engine]::Run($plan,$true,$false,$null)
     Confirm-Test ($r.pending -eq 25 -and !$r.error -and !(Test-Path "$dir\.ritmo")) "preview 25, no writes $($r.error)"
     $r = [Ritmo.Engine]::Run($plan,$false,$false,$null)
@@ -88,6 +108,12 @@ try {
     $first=[Ritmo.Engine]::Run($roll,$false,$true,$null)
     $retry=[Ritmo.Engine]::Run($roll,$false,$false,$null)
     Confirm-Test (!$first.error -and !$retry.error -and $preview.pending -eq $first.created -and $first.created -ge 8 -and $first.created -le 15 -and !$retry.created -and $retry.existing -eq $first.created) 'random total, manual preview and scheduled retry agree'
+    $roll.randomCount=$false
+    $roll.fixedTotal=$first.created
+    $roll.order=@($roll.Selected())
+    [Array]::Reverse($roll.order)
+    $again=[Ritmo.Engine]::Run($roll,$false,$false,$null)
+    Confirm-Test (!$again.error -and !$again.created -and $again.existing -eq $first.created) 'no extra commits after reordering or changing modes'
     $plan.branch='other'
     $r=[Ritmo.Engine]::Run($plan,$false,$false,$null)
     Confirm-Test ($r.error -and !$r.created) 'wrong branch'
