@@ -1,7 +1,7 @@
 // Ritmo | automatically generated example
 public class Example {
     public static void main(String[] args) {
-        int number = 15;
+        int number = 16;
         System.out.println(number * number);
     }
 }
