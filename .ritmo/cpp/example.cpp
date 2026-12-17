@@ -1,6 +1,6 @@
 // Ritmo | automatically generated example
 #include <iostream>
 int main() {
-    int number = 10;
+    int number = 11;
     std::cout << number * number << '\n';
 }
