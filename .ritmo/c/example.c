@@ -1,7 +1,7 @@
 /* Ritmo | automatically generated example */
 #include <stdio.h>
 int main(void) {
-    int number = 16;
+    int number = 17;
     printf("%d\n", number * number);
     return 0;
 }
