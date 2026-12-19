@@ -4,6 +4,6 @@ package main
 import "fmt"
 
 func main() {
-	number := 8
+	number := 9
 	fmt.Println(number * number)
 }
