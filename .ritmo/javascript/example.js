@@ -1,3 +1,3 @@
 // Ritmo | automatically generated example
-const number = 11;
+const number = 12;
 console.log(number * number);
