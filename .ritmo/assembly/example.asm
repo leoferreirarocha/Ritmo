@@ -3,6 +3,6 @@
 section .text
 global square
 square:
-    mov eax, 10
+    mov eax, 11
     imul eax, eax
     ret
