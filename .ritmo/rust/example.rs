@@ -1,5 +1,5 @@
 // Ritmo | automatically generated example
 fn main() {
-    let number: i32 = 12;
+    let number: i32 = 13;
     println!("{}", number * number);
 }
