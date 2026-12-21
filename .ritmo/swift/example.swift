@@ -1,3 +1,3 @@
 // Ritmo | automatically generated example
-let number = 10
+let number = 11
 print(number * number)
