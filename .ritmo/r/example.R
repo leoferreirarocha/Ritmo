@@ -1,3 +1,3 @@
 # Ritmo | automatically generated example
-number <- 14
+number <- 15
 print(number * number)
