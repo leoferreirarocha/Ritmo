@@ -2,7 +2,7 @@
 using System;
 class Example {
     static void Main() {
-        int number = 61;
+        int number = 62;
         Console.WriteLine(number * number);
     }
 }
