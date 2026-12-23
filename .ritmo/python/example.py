@@ -1,3 +1,3 @@
 # Ritmo | automatically generated example
-number = 42
+number = 43
 print(number * number)
