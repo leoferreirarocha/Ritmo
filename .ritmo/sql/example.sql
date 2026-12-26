@@ -1,3 +1,3 @@
 -- Ritmo | automatically generated example
-WITH input_data AS (SELECT 33 AS number)
+WITH input_data AS (SELECT 34 AS number)
 SELECT number * number AS square FROM input_data;
